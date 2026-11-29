@@ -1,0 +1,35 @@
+package com.yejin.credi_flow.common.error
+
+import com.yejin.credi_flow.user.UserNotFoundException
+import org.springframework.http.HttpStatus
+import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.web.bind.MethodArgumentNotValidException
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
+
+@RestControllerAdvice
+class GlobalExceptionHandler {
+
+    @ExceptionHandler(MethodArgumentNotValidException::class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    fun handleValidation(e: MethodArgumentNotValidException): ErrorResponse {
+        val message = e.bindingResult.fieldErrors.firstOrNull()?.defaultMessage ?: "잘못된 요청입니다."
+        return ErrorResponse("INVALID_REQUEST", message)
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException::class, MethodArgumentTypeMismatchException::class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    fun handleBadRequest(e: Exception) = ErrorResponse("INVALID_REQUEST", "잘못된 요청입니다.")
+
+    @ExceptionHandler(IllegalArgumentException::class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    fun handleIllegalArgument(e: IllegalArgumentException) =
+        ErrorResponse("INVALID_REQUEST", e.message ?: "잘못된 요청입니다.")
+
+    @ExceptionHandler(UserNotFoundException::class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    fun handleUserNotFound(e: UserNotFoundException) =
+        ErrorResponse("USER_NOT_FOUND", e.message ?: "사용자를 찾을 수 없습니다.")
+}
