@@ -45,3 +45,5 @@ docker/data/
 
 ### properties ###
 application-*.properties
+
+/postman/*
