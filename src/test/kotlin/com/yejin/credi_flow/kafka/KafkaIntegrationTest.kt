@@ -1,17 +1,16 @@
 package com.yejin.credi_flow.kafka
 
+import com.yejin.credi_flow.IntegrationTestSupport
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.kafka.annotation.KafkaListener
 import org.springframework.stereotype.Component
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-@SpringBootTest
-class KafkaIntegrationTest {
+class KafkaIntegrationTest : IntegrationTestSupport() {
 
     @Autowired
     private lateinit var kafkaProducer: KafkaProducer

@@ -4,14 +4,12 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.data.redis.core.StringRedisTemplate
 import java.time.Duration
 
-@SpringBootTest
 class RedisTest @Autowired constructor(
     private val stringRedisTemplate: StringRedisTemplate
-) {
+) : IntegrationTestSupport() {
     private val testKey = "test:user:1001"
 
     @AfterEach

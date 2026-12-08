@@ -1,21 +1,20 @@
 package com.yejin.credi_flow.user
 
 import com.querydsl.jpa.impl.JPAQueryFactory
+import com.yejin.credi_flow.IntegrationTestSupport
 import jakarta.persistence.EntityManager
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-@SpringBootTest
 @Transactional
 class UserRepositoryTest @Autowired constructor(
     private val userRepository: UserRepository,
     private val queryFactory: JPAQueryFactory,
     private val em: EntityManager,
-) {
+) : IntegrationTestSupport() {
     private fun newUser() = User(email = "${UUID.randomUUID()}@test.com", name = "tester")
 
     @Test

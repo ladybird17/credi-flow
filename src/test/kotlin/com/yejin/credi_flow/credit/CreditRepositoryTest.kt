@@ -1,5 +1,6 @@
 package com.yejin.credi_flow.credit
 
+import com.yejin.credi_flow.IntegrationTestSupport
 import com.yejin.credi_flow.user.User
 import com.yejin.credi_flow.user.UserRepository
 import jakarta.persistence.EntityManager
@@ -7,17 +8,15 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-@SpringBootTest
 @Transactional
 class CreditRepositoryTest @Autowired constructor(
     private val userRepository: UserRepository,
     private val creditRepository: CreditRepository,
     private val em: EntityManager,
-) {
+) : IntegrationTestSupport() {
     private fun newUser() = userRepository.save(User(email = "${UUID.randomUUID()}@test.com", name = "tester"))
 
     @Test

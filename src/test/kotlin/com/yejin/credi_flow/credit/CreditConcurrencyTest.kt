@@ -1,12 +1,12 @@
 package com.yejin.credi_flow.credit
 
+import com.yejin.credi_flow.IntegrationTestSupport
 import com.yejin.credi_flow.user.User
 import com.yejin.credi_flow.user.UserRepository
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -14,12 +14,11 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 // 스레드마다 트랜잭션이 따로라서 롤백 대신 직접 지움
-@SpringBootTest
 class CreditConcurrencyTest @Autowired constructor(
     private val creditService: CreditService,
     private val creditRepository: CreditRepository,
     private val userRepository: UserRepository,
-) {
+) : IntegrationTestSupport() {
     private val userIds = mutableListOf<Long>()
 
     @AfterEach

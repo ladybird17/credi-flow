@@ -1,10 +1,10 @@
 package com.yejin.credi_flow.credit
 
+import com.yejin.credi_flow.IntegrationTestSupport
 import com.yejin.credi_flow.user.User
 import com.yejin.credi_flow.user.UserRepository
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
@@ -13,13 +13,12 @@ import org.springframework.test.web.servlet.post
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-@SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
 class CreditApiTest @Autowired constructor(
     private val mockMvc: MockMvc,
     private val userRepository: UserRepository,
-) {
+) : IntegrationTestSupport() {
     private fun newUserId() =
         userRepository.save(User(email = "${UUID.randomUUID()}@test.com", name = "tester")).id!!
 
