@@ -32,4 +32,11 @@ class Credit(
         require(amount > 0) { "충전 금액은 0보다 커야 합니다." }
         balance += amount
     }
+
+    fun deduct(amount: Long) {
+        require(amount > 0) { "차감 금액은 0보다 커야 합니다." }
+        if(balance < amount) { throw IllegalArgumentException(); }
+
+        balance -= amount
+    }
 }

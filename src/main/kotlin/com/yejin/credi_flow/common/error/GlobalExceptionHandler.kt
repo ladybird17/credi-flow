@@ -32,4 +32,9 @@ class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     fun handleUserNotFound(e: UserNotFoundException) =
         ErrorResponse("USER_NOT_FOUND", e.message ?: "사용자를 찾을 수 없습니다.")
+
+    @ExceptionHandler(IllegalStateException::class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    fun handleConflict(e: IllegalStateException) =
+        ErrorResponse("INVALID_STATE", e.message ?: "요청이 현재 상태와 충돌합니다.")
 }

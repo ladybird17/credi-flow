@@ -22,4 +22,10 @@ class CreditController(
         @PathVariable userId: Long,
         @Valid @RequestBody request: ChargeRequest,
     ) = CreditResponse(userId, creditService.charge(userId, request.amount))
+
+    @PostMapping("/deduct")
+    fun deduct(
+        @PathVariable userId: Long,
+        @Valid @RequestBody request: DeductRequest,
+    ) = CreditResponse(userId, creditService.deduct(userId, request.amount))
 }

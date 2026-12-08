@@ -2,6 +2,7 @@ package com.yejin.credi_flow.credit
 
 import com.yejin.credi_flow.user.UserNotFoundException
 import com.yejin.credi_flow.user.UserRepository
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -26,7 +27,17 @@ class CreditService(
         val credit = creditRepository.findByUserId(userId)
             ?: creditRepository.save(Credit(user))
 
-        credit.charge(amount)우
+        credit.charge(amount)
+        return credit.balance
+    }
+
+    @Transactional
+    fun deduct(userId: Long, amount: Long): Long {
+        val user = userRepository.findById(userId).orElseThrow { UserNotFoundException(userId) }
+        val credit = creditRepository.findByUserId(userId)
+            ?: creditRepository.save(Credit(user))
+
+        credit.deduct(amount)
         return credit.balance
     }
 }
