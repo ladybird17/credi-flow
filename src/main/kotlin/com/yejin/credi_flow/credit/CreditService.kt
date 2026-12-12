@@ -31,8 +31,21 @@ class CreditService(
         return credit.balance
     }
 
+    // 충전과 같은 사용자 행을 잠가서 차감끼리, 충전과 차감이 섞이지 않게 함
     @Transactional
     fun deduct(userId: Long, amount: Long): Long {
+        userRepository.findByIdForUpdate(userId) ?: throw UserNotFoundException(userId)
+        // 충전한 적이 없으면 잔액 0으로 보고 행을 만들지 않음
+        val credit = creditRepository.findByUserId(userId)
+            ?: throw InsufficientBalanceException(0, amount)
+
+        credit.deduct(amount)
+        return credit.balance
+    }
+
+    // 초과 차감 재현과 락 비교용. API에서는 쓰지 않음
+    @Transactional
+    fun deductWithoutLock(userId: Long, amount: Long): Long {
         if (!userRepository.existsById(userId)) throw UserNotFoundException(userId)
         // 충전한 적이 없으면 잔액 0으로 보고 행을 만들지 않음
         val credit = creditRepository.findByUserId(userId)

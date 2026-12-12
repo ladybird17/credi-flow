@@ -69,20 +69,58 @@ class CreditDeductConcurrencyTest @Autowired constructor(
         val userId = newUserId()
         creditService.charge(userId, INITIAL_BALANCE)
 
-        val result = runConcurrently(REQUESTS) { creditService.deduct(userId, AMOUNT) }
+        val result = runConcurrently(REQUESTS) { creditService.deductWithoutLock(userId, AMOUNT) }
 
         val balance = creditService.getBalance(userId)
         val deducted = result.success * AMOUNT
-        println(
-            "[락 없는 차감] 요청=$REQUESTS, 성공=${result.success}, 잔액 부족=${result.insufficient}, " +
-                "기타 실패=${result.otherFailures}, 초기 잔액=$INITIAL_BALANCE, 성공 건수×금액=$deducted, " +
-                "줄어든 잔액=${INITIAL_BALANCE - balance}, 남은 잔액=$balance",
-        )
+        report("락 없는 차감", result, balance)
 
         // 잔액으로는 100건만 성공해야 하는데 갱신 유실로 더 많이 성공함
         assertThat(result.success).isGreaterThan((INITIAL_BALANCE / AMOUNT).toInt())
         assertThat(deducted).isNotEqualTo(INITIAL_BALANCE - balance)
     }
+
+    @Test
+    fun `비관적 락으로 1000건을 동시에 차감하면 성공 건수와 잔액이 맞는다`() {
+        val userId = newUserId()
+        creditService.charge(userId, INITIAL_BALANCE)
+
+        val result = runConcurrently(REQUESTS) { creditService.deduct(userId, AMOUNT) }
+
+        val balance = creditService.getBalance(userId)
+        report("비관적 락 차감", result, balance)
+
+        assertThat(balance).isGreaterThanOrEqualTo(0)
+        assertThat(result.success * AMOUNT).isEqualTo(INITIAL_BALANCE - balance)
+        assertThat(result.success).isEqualTo((INITIAL_BALANCE / AMOUNT).toInt())
+        assertThat(result.insufficient).isEqualTo(REQUESTS - result.success)
+        assertThat(result.otherFailures).isZero()
+    }
+
+    @Test
+    fun `충전과 차감이 동시에 들어와도 서로 덮어쓰지 않는다`() {
+        val userId = newUserId()
+        // 차감 500건이 먼저 몰려도 모자라지 않는 잔액
+        val initial = REQUESTS / 2 * AMOUNT
+        creditService.charge(userId, initial)
+
+        // 충전 500건, 차감 500건. 전부 성공하고 잔액은 처음과 같아야 함
+        val turn = AtomicInteger()
+        val result = runConcurrently(REQUESTS) {
+            if (turn.getAndIncrement() % 2 == 0) creditService.charge(userId, AMOUNT)
+            else creditService.deduct(userId, AMOUNT)
+        }
+
+        assertThat(result.success).isEqualTo(REQUESTS)
+        assertThat(creditService.getBalance(userId)).isEqualTo(initial)
+    }
+
+    private fun report(label: String, result: Result, balance: Long) = println(
+        "[$label] 요청=$REQUESTS, 성공=${result.success}, 잔액 부족=${result.insufficient}, " +
+            "기타 실패=${result.otherFailures}, 초기 잔액=$INITIAL_BALANCE, " +
+            "성공 건수×금액=${result.success * AMOUNT}, " +
+            "줄어든 잔액=${INITIAL_BALANCE - balance}, 남은 잔액=$balance",
+    )
 
     companion object {
         private const val THREADS = 32
