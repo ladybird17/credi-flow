@@ -10,11 +10,11 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/api/events/{eventId}")
 class CreditEventController(
-    private val creditEventService: CreditEventService,
+    private val creditEventIssuer: CreditEventIssuer,
 ) {
     @PostMapping("/issuances")
     fun issue(
         @PathVariable eventId: Long,
         @Valid @RequestBody request: IssueRequest,
-    ) = creditEventService.issue(eventId, request.userId)
+    ) = creditEventIssuer.issue(eventId, request.userId)
 }

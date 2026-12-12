@@ -7,6 +7,8 @@ import jakarta.persistence.EntityManager
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.transaction.PlatformTransactionManager
@@ -19,7 +21,6 @@ import java.util.concurrent.atomic.AtomicInteger
 
 // 스레드마다 트랜잭션이 따로라서 롤백 대신 직접 지움
 class CreditEventConcurrencyTest @Autowired constructor(
-    private val creditEventService: CreditEventService,
     private val creditEventIssuer: CreditEventIssuer,
     private val eventRepository: CreditEventRepository,
     private val issuanceRepository: CreditIssuanceRepository,
@@ -95,53 +96,31 @@ class CreditEventConcurrencyTest @Autowired constructor(
             "발급 이력 건수=${issuanceRepository.countByEventId(eventId)}, 지급된 잔액 합계=${totalBalance(users)}",
     )
 
-    @Test
-    fun `락 없이 수량 100개에 1000명이 동시에 요청하면 100건 넘게 발급된다`() {
+    // 락 방식만 바꿔서 같은 코드로 돌림
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(LockType::class)
+    fun `수량 100개에 1000명이 동시에 요청한다`(lockType: LockType) {
         val eventId = newEventId()
         val users = newUserIds(REQUESTS)
 
-        val result = issueConcurrently(users) { creditEventService.issueWithoutLock(eventId, it) }
+        val result = issueConcurrently(users) { creditEventIssuer.issue(eventId, it, lockType) }
 
-        report("락 없는 발급", eventId, users, result)
+        report("발급 $lockType", eventId, users, result)
         val issuedQuantity = eventRepository.findByIdOrNull(eventId)!!.issuedQuantity
         val issuances = issuanceRepository.countByEventId(eventId)
 
-        // 이력은 100건을 넘는데 발급 수량 컬럼은 갱신 유실로 그보다 적게 남음
-        assertThat(issuances).isGreaterThan(QUANTITY.toLong())
         assertThat(issuances).isEqualTo(result.success.toLong())
-        assertThat(issuedQuantity.toLong()).isLessThan(issuances)
-    }
-
-    @Test
-    fun `비관적 락으로 수량 100개에 1000명이 동시에 요청하면 정확히 100건만 발급된다`() {
-        val eventId = newEventId()
-        val users = newUserIds(REQUESTS)
-
-        val result = issueConcurrently(users) { creditEventService.issue(eventId, it) }
-
-        report("비관적 락 발급", eventId, users, result)
-        assertThat(result.success).isEqualTo(QUANTITY)
-        assertThat(result.closed).isEqualTo(REQUESTS - QUANTITY)
-        assertThat(result.otherFailures).isZero()
-        assertThat(eventRepository.findByIdOrNull(eventId)!!.issuedQuantity).isEqualTo(QUANTITY)
-        assertThat(issuanceRepository.countByEventId(eventId)).isEqualTo(QUANTITY.toLong())
-        assertThat(totalBalance(users)).isEqualTo(QUANTITY * AMOUNT)
-    }
-
-    @Test
-    fun `비관적 락 없이 분산 락만으로 정확히 100건만 발급된다`() {
-        val eventId = newEventId()
-        val users = newUserIds(REQUESTS)
-
-        val result = issueConcurrently(users) { creditEventIssuer.issueWithDistributedLock(eventId, it) }
-
-        report("분산 락 발급", eventId, users, result)
-        assertThat(result.success).isEqualTo(QUANTITY)
-        assertThat(result.closed).isEqualTo(REQUESTS - QUANTITY)
-        assertThat(result.otherFailures).isZero()
-        assertThat(eventRepository.findByIdOrNull(eventId)!!.issuedQuantity).isEqualTo(QUANTITY)
-        assertThat(issuanceRepository.countByEventId(eventId)).isEqualTo(QUANTITY.toLong())
-        assertThat(totalBalance(users)).isEqualTo(QUANTITY * AMOUNT)
+        assertThat(totalBalance(users)).isEqualTo(issuances * AMOUNT)
+        if (lockType == LockType.NONE) {
+            // 이력은 100건을 넘는데 발급 수량 컬럼은 갱신 유실로 그보다 적게 남음
+            assertThat(issuances).isGreaterThan(QUANTITY.toLong())
+            assertThat(issuedQuantity.toLong()).isLessThan(issuances)
+        } else {
+            assertThat(issuances).isEqualTo(QUANTITY.toLong())
+            assertThat(issuedQuantity).isEqualTo(QUANTITY)
+            assertThat(result.closed).isEqualTo(REQUESTS - QUANTITY)
+            assertThat(result.otherFailures).isZero()
+        }
     }
 
     @Test
@@ -149,7 +128,7 @@ class CreditEventConcurrencyTest @Autowired constructor(
         val eventId = newEventId()
         val userId = newUserIds(1).single()
 
-        val result = issueConcurrently(List(50) { userId }) { creditEventService.issue(eventId, it) }
+        val result = issueConcurrently(List(50) { userId }) { creditEventIssuer.issue(eventId, it) }
 
         // 나머지 49건은 중복 발급 오류라 기타 실패로 잡힘
         assertThat(result.success).isEqualTo(1)

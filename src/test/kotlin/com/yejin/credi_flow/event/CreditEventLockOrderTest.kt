@@ -115,7 +115,7 @@ class CreditEventLockOrderTest @Autowired constructor(
     fun `락을 트랜잭션 바깥에서 잡으면 초과 발급이 나지 않는다`() {
         val eventId = newEventId()
 
-        val unexpected = issueConcurrently(newUserIds()) { creditEventIssuer.issueWithDistributedLock(eventId, it) }
+        val unexpected = issueConcurrently(newUserIds()) { creditEventIssuer.issue(eventId, it, LockType.DISTRIBUTED) }
 
         report("락을 트랜잭션 바깥에서", eventId, unexpected)
         assertThat(unexpected).isZero()

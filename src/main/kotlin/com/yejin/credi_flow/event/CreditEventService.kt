@@ -22,7 +22,7 @@ class CreditEventService(
         return issue(event, userId)
     }
 
-    // 초과 발급 재현과 락 비교용. API에서는 쓰지 않음
+    // 락을 잡지 않는 경로. 초과 발급 재현용이거나, 바깥에서 분산 락을 잡고 부름
     @Transactional
     fun issueWithoutLock(eventId: Long, userId: Long): IssuanceResponse {
         val event = eventRepository.findByIdOrNull(eventId) ?: throw EventNotFoundException(eventId)
