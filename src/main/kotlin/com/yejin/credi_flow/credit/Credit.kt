@@ -35,8 +35,7 @@ class Credit(
 
     fun deduct(amount: Long) {
         require(amount > 0) { "차감 금액은 0보다 커야 합니다." }
-        if(balance < amount) { throw IllegalArgumentException(); }
-
+        if (balance < amount) throw InsufficientBalanceException(balance, amount)
         balance -= amount
     }
 }
