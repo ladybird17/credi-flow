@@ -1,6 +1,9 @@
 package com.yejin.credi_flow.common.error
 
 import com.yejin.credi_flow.credit.InsufficientBalanceException
+import com.yejin.credi_flow.event.AlreadyIssuedException
+import com.yejin.credi_flow.event.EventClosedException
+import com.yejin.credi_flow.event.EventNotFoundException
 import com.yejin.credi_flow.user.UserNotFoundException
 import org.springframework.http.HttpStatus
 import org.springframework.http.converter.HttpMessageNotReadableException
@@ -39,6 +42,21 @@ class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.CONFLICT)
     fun handleInsufficientBalance(e: InsufficientBalanceException) =
         ErrorResponse("INSUFFICIENT_BALANCE", e.message ?: "잔액이 부족합니다.")
+
+    @ExceptionHandler(EventNotFoundException::class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    fun handleEventNotFound(e: EventNotFoundException) =
+        ErrorResponse("EVENT_NOT_FOUND", e.message ?: "이벤트를 찾을 수 없습니다.")
+
+    @ExceptionHandler(EventClosedException::class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    fun handleEventClosed(e: EventClosedException) =
+        ErrorResponse("EVENT_CLOSED", e.message ?: "선착순 발급이 마감되었습니다.")
+
+    @ExceptionHandler(AlreadyIssuedException::class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    fun handleAlreadyIssued(e: AlreadyIssuedException) =
+        ErrorResponse("ALREADY_ISSUED", e.message ?: "이미 발급받은 이벤트입니다.")
 
     @ExceptionHandler(IllegalStateException::class)
     @ResponseStatus(HttpStatus.CONFLICT)
