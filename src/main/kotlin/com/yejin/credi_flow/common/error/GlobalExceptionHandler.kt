@@ -1,5 +1,6 @@
 package com.yejin.credi_flow.common.error
 
+import com.yejin.credi_flow.common.lock.LockNotAcquiredException
 import com.yejin.credi_flow.credit.InsufficientBalanceException
 import com.yejin.credi_flow.event.AlreadyIssuedException
 import com.yejin.credi_flow.event.EventClosedException
@@ -60,9 +61,9 @@ class GlobalExceptionHandler {
         ErrorResponse("ALREADY_ISSUED", e.message ?: "이미 발급받은 이벤트입니다.")
 
     // 락 대기 제한을 넘긴 경우. 요청 잘못이 아니라 잠시 뒤 다시 보내면 되는 상황이라 503
-    @ExceptionHandler(PessimisticLockingFailureException::class)
+    @ExceptionHandler(PessimisticLockingFailureException::class, LockNotAcquiredException::class)
     @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
-    fun handleLockTimeout(e: PessimisticLockingFailureException) =
+    fun handleLockTimeout(e: Exception) =
         ErrorResponse("LOCK_TIMEOUT", "요청이 몰려 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.")
 
     @ExceptionHandler(IllegalStateException::class)

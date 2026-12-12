@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger
 // 스레드마다 트랜잭션이 따로라서 롤백 대신 직접 지움
 class CreditEventConcurrencyTest @Autowired constructor(
     private val creditEventService: CreditEventService,
+    private val creditEventIssuer: CreditEventIssuer,
     private val eventRepository: CreditEventRepository,
     private val issuanceRepository: CreditIssuanceRepository,
     private val userRepository: UserRepository,
@@ -119,6 +120,22 @@ class CreditEventConcurrencyTest @Autowired constructor(
         val result = issueConcurrently(users) { creditEventService.issue(eventId, it) }
 
         report("비관적 락 발급", eventId, users, result)
+        assertThat(result.success).isEqualTo(QUANTITY)
+        assertThat(result.closed).isEqualTo(REQUESTS - QUANTITY)
+        assertThat(result.otherFailures).isZero()
+        assertThat(eventRepository.findByIdOrNull(eventId)!!.issuedQuantity).isEqualTo(QUANTITY)
+        assertThat(issuanceRepository.countByEventId(eventId)).isEqualTo(QUANTITY.toLong())
+        assertThat(totalBalance(users)).isEqualTo(QUANTITY * AMOUNT)
+    }
+
+    @Test
+    fun `비관적 락 없이 분산 락만으로 정확히 100건만 발급된다`() {
+        val eventId = newEventId()
+        val users = newUserIds(REQUESTS)
+
+        val result = issueConcurrently(users) { creditEventIssuer.issueWithDistributedLock(eventId, it) }
+
+        report("분산 락 발급", eventId, users, result)
         assertThat(result.success).isEqualTo(QUANTITY)
         assertThat(result.closed).isEqualTo(REQUESTS - QUANTITY)
         assertThat(result.otherFailures).isZero()
