@@ -15,10 +15,23 @@ class CreditEventService(
     private val userRepository: UserRepository,
     private val creditService: CreditService,
 ) {
-    // 수량 증가, 이력 저장, 잔액 충전을 한 트랜잭션으로 묶음
+    // 이벤트 행을 잠가서 같은 이벤트의 발급을 한 줄로 세움. 잠그는 순서는 이벤트 → 사용자
     @Transactional
     fun issue(eventId: Long, userId: Long): IssuanceResponse {
+        val event = eventRepository.findByIdForUpdate(eventId) ?: throw EventNotFoundException(eventId)
+        return issue(event, userId)
+    }
+
+    // 초과 발급 재현과 락 비교용. API에서는 쓰지 않음
+    @Transactional
+    fun issueWithoutLock(eventId: Long, userId: Long): IssuanceResponse {
         val event = eventRepository.findByIdOrNull(eventId) ?: throw EventNotFoundException(eventId)
+        return issue(event, userId)
+    }
+
+    // 수량 증가, 이력 저장, 잔액 충전을 호출한 쪽의 트랜잭션 하나로 묶음
+    private fun issue(event: CreditEvent, userId: Long): IssuanceResponse {
+        val eventId = event.id!!
         val user = userRepository.findByIdOrNull(userId) ?: throw UserNotFoundException(userId)
         if (issuanceRepository.existsByEventIdAndUserId(eventId, userId)) {
             throw AlreadyIssuedException(eventId, userId)

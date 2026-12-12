@@ -99,7 +99,7 @@ class CreditEventConcurrencyTest @Autowired constructor(
         val eventId = newEventId()
         val users = newUserIds(REQUESTS)
 
-        val result = issueConcurrently(users) { creditEventService.issue(eventId, it) }
+        val result = issueConcurrently(users) { creditEventService.issueWithoutLock(eventId, it) }
 
         report("락 없는 발급", eventId, users, result)
         val issuedQuantity = eventRepository.findByIdOrNull(eventId)!!.issuedQuantity
@@ -109,6 +109,37 @@ class CreditEventConcurrencyTest @Autowired constructor(
         assertThat(issuances).isGreaterThan(QUANTITY.toLong())
         assertThat(issuances).isEqualTo(result.success.toLong())
         assertThat(issuedQuantity.toLong()).isLessThan(issuances)
+    }
+
+    @Test
+    fun `비관적 락으로 수량 100개에 1000명이 동시에 요청하면 정확히 100건만 발급된다`() {
+        val eventId = newEventId()
+        val users = newUserIds(REQUESTS)
+
+        val result = issueConcurrently(users) { creditEventService.issue(eventId, it) }
+
+        report("비관적 락 발급", eventId, users, result)
+        assertThat(result.success).isEqualTo(QUANTITY)
+        assertThat(result.closed).isEqualTo(REQUESTS - QUANTITY)
+        assertThat(result.otherFailures).isZero()
+        assertThat(eventRepository.findByIdOrNull(eventId)!!.issuedQuantity).isEqualTo(QUANTITY)
+        assertThat(issuanceRepository.countByEventId(eventId)).isEqualTo(QUANTITY.toLong())
+        assertThat(totalBalance(users)).isEqualTo(QUANTITY * AMOUNT)
+    }
+
+    @Test
+    fun `같은 사용자가 동시에 여러 번 요청해도 한 번만 발급된다`() {
+        val eventId = newEventId()
+        val userId = newUserIds(1).single()
+
+        val result = issueConcurrently(List(50) { userId }) { creditEventService.issue(eventId, it) }
+
+        // 나머지 49건은 중복 발급 오류라 기타 실패로 잡힘
+        assertThat(result.success).isEqualTo(1)
+        assertThat(result.otherFailures).isEqualTo(49)
+        assertThat(eventRepository.findByIdOrNull(eventId)!!.issuedQuantity).isEqualTo(1)
+        assertThat(issuanceRepository.countByEventId(eventId)).isEqualTo(1)
+        assertThat(totalBalance(listOf(userId))).isEqualTo(AMOUNT)
     }
 
     companion object {
