@@ -1,5 +1,6 @@
 package com.yejin.credi_flow.common.error
 
+import com.yejin.credi_flow.credit.InsufficientBalanceException
 import com.yejin.credi_flow.user.UserNotFoundException
 import org.springframework.http.HttpStatus
 import org.springframework.http.converter.HttpMessageNotReadableException
@@ -32,6 +33,12 @@ class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     fun handleUserNotFound(e: UserNotFoundException) =
         ErrorResponse("USER_NOT_FOUND", e.message ?: "사용자를 찾을 수 없습니다.")
+
+    // 요청 형식은 맞고 현재 잔액과 충돌하는 것이라 400이 아닌 409
+    @ExceptionHandler(InsufficientBalanceException::class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    fun handleInsufficientBalance(e: InsufficientBalanceException) =
+        ErrorResponse("INSUFFICIENT_BALANCE", e.message ?: "잔액이 부족합니다.")
 
     @ExceptionHandler(IllegalStateException::class)
     @ResponseStatus(HttpStatus.CONFLICT)

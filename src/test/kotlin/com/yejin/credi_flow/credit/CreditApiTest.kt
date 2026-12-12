@@ -120,6 +120,41 @@ class CreditApiTest @Autowired constructor(
     }
 
     @Test
+    fun `잔액보다 많이 차감하면 409를 응답하고 잔액은 그대로다`() {
+        val userId = newUserId()
+        charge(userId, 1000).andExpect { status { isOk() } }
+
+        deduct(userId, 1001).andExpect {
+            status { isConflict() }
+            jsonPath("$.code") { value("INSUFFICIENT_BALANCE") }
+            jsonPath("$.message") { exists() }
+        }
+
+        mockMvc.get("/api/users/$userId/credit").andExpect {
+            status { isOk() }
+            jsonPath("$.balance") { value(1000) }
+        }
+    }
+
+    @Test
+    fun `충전한 적 없는 사용자가 차감하면 409를 응답한다`() {
+        val userId = newUserId()
+
+        deduct(userId, 100).andExpect {
+            status { isConflict() }
+            jsonPath("$.code") { value("INSUFFICIENT_BALANCE") }
+        }
+    }
+
+    @Test
+    fun `없는 사용자가 차감하면 404를 응답한다`() {
+        deduct(Long.MAX_VALUE, 100).andExpect {
+            status { isNotFound() }
+            jsonPath("$.code") { value("USER_NOT_FOUND") }
+        }
+    }
+
+    @Test
     fun `0 이하 금액을 차감하면 400을 응답한다`() {
         val userId = newUserId()
 

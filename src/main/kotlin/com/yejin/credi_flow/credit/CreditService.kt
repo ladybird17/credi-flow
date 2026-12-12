@@ -33,9 +33,10 @@ class CreditService(
 
     @Transactional
     fun deduct(userId: Long, amount: Long): Long {
-        val user = userRepository.findById(userId).orElseThrow { UserNotFoundException(userId) }
+        if (!userRepository.existsById(userId)) throw UserNotFoundException(userId)
+        // 충전한 적이 없으면 잔액 0으로 보고 행을 만들지 않음
         val credit = creditRepository.findByUserId(userId)
-            ?: creditRepository.save(Credit(user))
+            ?: throw InsufficientBalanceException(0, amount)
 
         credit.deduct(amount)
         return credit.balance
