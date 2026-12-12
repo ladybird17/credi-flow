@@ -58,6 +58,23 @@ allOpen {
 	annotation("jakarta.persistence.Embeddable")
 }
 
-tasks.withType<Test> {
-	useJUnitPlatform()
+tasks.test {
+	useJUnitPlatform {
+		excludeTags("benchmark")
+	}
+}
+
+// 락 방식 비교 벤치마크. 예: ./gradlew benchmark -Ppools=5,10,30 -Pthreads=16,64,200
+tasks.register<Test>("benchmark") {
+	group = "verification"
+	description = "Runs lock benchmarks."
+	testClassesDirs = sourceSets.test.get().output.classesDirs
+	classpath = sourceSets.test.get().runtimeClasspath
+	useJUnitPlatform {
+		includeTags("benchmark")
+	}
+	listOf("pools", "threads", "rounds", "requests", "quantity").forEach { name ->
+		providers.gradleProperty(name).orNull?.let { systemProperty("bench.$name", it) }
+	}
+	outputs.upToDateWhen { false }
 }
